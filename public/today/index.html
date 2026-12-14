@@ -37,18 +37,19 @@ h1 span{display:inline-block;animation:rise .9s cubic-bezier(.2,.8,.2,1) both;an
 @keyframes rise{from{opacity:0;transform:translateY(.45em) rotate(4deg);filter:blur(8px)}}
 .origin{font:300 max(18px,27.2px)/1.2 var(--serif);display:flex;gap:.6em;flex-wrap:wrap;animation:fade 1s .6s both}
 @keyframes fade{from{opacity:0;transform:translateY(10px)}}
+.variety{display:flex;align-items:baseline;gap:14px;margin-top:10px;font-size:24px;animation:fade 1s .8s both}.variety small{font:600 13px var(--sans);text-transform:uppercase;letter-spacing:.05em;color:var(--red)}
 .notes{display:flex;flex-direction:column;gap:16px;border-left:1px dashed var(--fg);padding-left:40.2px}
 .note{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:.05em .45em;font:300 58px/1 var(--serif);animation:pop .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(1s + var(--i)*350ms)}
 .note i:empty{width:.55em;height:.55em;border-radius:50%;background:var(--c);flex:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--fg) 25%,transparent)}
 .note small{grid-column:2;font:300 17.6px var(--serif);font-style:normal;opacity:.75;white-space:nowrap}
 @keyframes pop{from{opacity:0;transform:translateX(-24px)}}
 .notes-h{font:600 max(12px,15.2px) var(--sans);text-transform:uppercase;letter-spacing:.06em;color:var(--red);margin:0 0 11.2px 40.2px}
-.scale{margin-top:27.2px;animation:fade 1s 1.4s both}
+.scale{margin-top:18px;animation:fade 1s 1.4s both}
 .scale .bar{position:relative;height:8px;border-radius:9px;background:linear-gradient(90deg,#cfe3e0,#f0c86a,#d9534f,#6b1f3a);margin:18px 0 16px}
 .scale .dot{position:absolute;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:var(--fg);border:4px solid var(--bg);left:0;animation:slide 2.2s 1.8s cubic-bezier(.3,.9,.2,1) forwards}
 @keyframes slide{to{left:var(--p)}}
 .scale .ends{display:flex;justify-content:space-between;font:600 max(11px,13.6px) var(--sans);text-transform:uppercase;letter-spacing:.05em;opacity:.8}
-.explain{font-size:max(17px,22.4px);line-height:1.25;max-width:42ch;margin:14.4px 0 0}
+.explain{font-size:20px;line-height:1.22;max-width:46ch;margin:10px 0 0}
 .explain em{display:block;font-style:normal;opacity:.65;margin-top:4px;font-size:.9em}
 .foot{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;font-size:max(14px,17.6px);flex-wrap:wrap;border-top:1px dashed var(--fg);padding-top:12.8px}
 .foot:empty{border:0}
@@ -135,8 +136,10 @@ const cap=s=>s.replace(/\b\w/g,c=>c.toUpperCase());
 
 function splitName(l){const m=l.split(/\s+[-–—]\s+/);return m.length>1?{roaster:m[0].trim(),lot:m.slice(1).join(' – ').trim()}:{roaster:'',lot:l.trim()}}
 function parseCoffee(lines){
- const c={...splitName(lines[0]||''),country:'',process:'',notes:[],rx:[]};
+ const c={...splitName(lines[0]||''),country:'',region:'',variety:'',process:'',notes:[],rx:[]};
  for(const l of lines.slice(1)){
+  const kv=l.match(/^(region|regi[aã]o|variety|varietal|varieties|variedade)\s*[:\-–]\s*(.+)$/i);
+  if(kv){if(/^reg/i.test(kv[1]))c.region=kv[2].trim();else c.variety=kv[2].trim();continue}
   const lo=l.toLowerCase();
   if(COUNTRIES.some(k=>k.toLowerCase()===lo)){c.country=cap(l);continue}
   if(/\d/.test(l)){c.rx.push(l);continue}
@@ -146,7 +149,7 @@ function parseCoffee(lines){
  }
  if(!c.country){const k=COUNTRIES.find(k=>c.lot.toLowerCase().includes(k.toLowerCase()));if(k){c.country=k;c.lot=c.lot.replace(new RegExp(k,'i'),'').trim()}}
  {const p=PROC.find(p=>c.lot.toLowerCase().endsWith(' '+p[0]));if(p){c.process=c.process||p[0];c.lot=c.lot.slice(0,-p[0].length).trim()}}
- c.region='';for(const k in KNOWN)if(c.lot.toLowerCase().includes(k)){c.region=KNOWN[k][1];if(!c.country)c.country=KNOWN[k][0]}
+ for(const k in KNOWN)if(c.lot.toLowerCase().includes(k)){if(!c.region)c.region=KNOWN[k][1];if(!c.country)c.country=KNOWN[k][0]}
  c.lot=cap(c.lot.replace(/\bPink B\.?$/i,'Pink Bourbon'));c.roaster=c.roaster.length<=4?c.roaster.toUpperCase():cap(c.roaster);
  return c;
 }
@@ -196,6 +199,7 @@ function coffeeSlide(c,kind,label,side,extra){
   <p class="roaster">${esc(c.roaster)}</p>
   <h1>${letters(c.lot)}</h1>
   <div class="origin">${[c.country,c.region,c.process&&cap(c.process)].filter(Boolean).map(esc).join('<span>·</span>')}</div>
+  ${c.variety?`<div class="variety"><small>Variety · Variedade</small><span>${esc(c.variety)}</span></div>`:''}
   ${p?`<div class="scale"><div class="bar"><span class="dot" style="--p:${p[1]}%"></span></div><div class="ends"><span>Clean &amp; bright</span><span>Fruity &amp; funky</span></div>
   <p class="explain">${esc(p[2])}<em>${esc(p[3])}</em></p></div>`:''}
  </div>${right}</div>
