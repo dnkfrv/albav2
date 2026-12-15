@@ -135,6 +135,7 @@ h1 span{display:inline-block;animation:rise .9s cubic-bezier(.2,.8,.2,1) both;an
 .pouch img{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);height:15px;opacity:.6}
 .pouch.big img{height:22px}
 .field.photo{overflow:hidden}
+.field .cap{position:absolute;left:26px;right:26px;top:47%;display:flex;justify-content:space-between;font:500 38px/1 'Helvetica Neue',Helvetica,Arial,sans-serif;color:#fff;letter-spacing:-.01em;text-shadow:0 1px 8px rgba(0,0,0,.25);animation:fade 1.2s .8s both}
 .field.photo img{width:100%;height:100%;object-fit:cover;animation:photoin 1.6s cubic-bezier(.2,.8,.2,1) both}
 @keyframes photoin{from{opacity:0;transform:scale(1.08)}}
 .cbm h1{font-size:96px}
@@ -320,18 +321,18 @@ function build(d){
  if(DC)ocAdd({lot:DC.lot,roaster:DC.roaster,country:''},'Decaf','#6F8FA6');
  if(OC.length){
   S.push({k:['date'],t:10000,bg:C[0],fg:C[1],blobs:[],html:`<div class="ocg" style="grid-template-columns:repeat(${OC.length},minmax(0,1fr))">${OC.map((o,i)=>`<div class="oc" style="--i:${i}"><div class="ocf" style="background:${o.col}">${o.bag?`<img src="${esc(o.bag)}" alt="">`:pouch(o.rc.split(' · ')[0],o.lot,'',false)}</div><div class="ocx"><small>${esc(o.cat)}</small><span>${esc(o.lot)}</span><em>${esc(o.rc)}</em></div></div>`).join('')}</div>
-  <div class="foot">${d.cold.length?`<div class="occ"><small>Cold brew</small>${d.cold.map(c=>`<span>${c.pct?c.pct+'% ':''}${esc(lotN(c.lot))} · ${esc(c.roaster)}</span>`).join('<i>&amp;</i>')}</div>`:''}</div>`});
+  <div class="foot">${d.cold.length?`<div class="occ"><small>Cold brew${d.cold.length>1?' · blend':''}</small>${d.cold.map(c=>`<span>${c.pct?c.pct+'% ':''}${esc(lotN(c.lot))} · ${esc(c.roaster)}</span>`).join('<i>&amp;</i>')}</div>`:''}</div>`});
  } else
  S.push({k:['date'],t:9000,bg:THEME.over[0],fg:THEME.over[1],blobs:['#f2c27a','#e9b7b0','#cfe0d8'],html:`${top()}<div class="ov"><h2 style="margin:0">${letters('Today at the bar')}</h2><p style="margin:0 0 8px;opacity:.7;font-size:20px">Hoje no bar – grãos e receitas do dia</p>${rows.map((r,i)=>`<div class="row" style="--i:${i}"><small>${esc(r[0])}</small><span class="serif">${esc(r[1])}</span><small>${esc(r[2])}</small></div>`).join('')}</div><div class="foot"></div>`});
  const am=d.americano&&d.espresso&&d.americano.lot.toLowerCase()===d.espresso.lot.toLowerCase();
  if(d.espresso){S.push(coffeeSlide(d.espresso,'espresso','','espresso',''));S.at(-1).k=['esp']}
  d.batch.forEach((b,bi)=>{const acid=/acid|bright/.test(b.side);S.push(coffeeSlide(b,'batch','Batch brew','',acid?'Bright side · lado vivo':'Sweet side · lado doce'));S.at(-1).bg=THEME[acid?'acidic':'sweet'][0];S.at(-1).fg=THEME[acid?'acidic':'sweet'][1];S.at(-1).k=['b'+bi]});
  if(d.cold.length){const CC=['#5b3a29','#c58b4e','#8a6a52'];const blend=d.cold.every(c=>c.pct);
-  S.push({k:['cold'],t:10000,bg:C[0],fg:C[1],field:true,blobs:[],html:`<div class="field photo" style="--fc:#3a2a20"><img src="/today/photos/cold-brew.jpg" alt=""></div>
+  S.push({k:['cold'],t:10000,bg:C[0],fg:C[1],field:true,blobs:[],html:`<div class="field photo" style="--fc:#3a2a20"><img src="/today/photos/cold-brew.jpg" alt=""><div class="cap"><span>we brew,</span><span>you enjoy</span></div></div>
   <div class="main cfm cbm">
    <div class="kind"><span>Steeped cold for hours · Extração a frio</span></div>
    <h1>${letters('Cold brew')}</h1>
-   <div class="origin">${blend?'House blend · Blend da casa':'Smooth, low bitterness · Suave, pouco amargo'}</div>
+   <div class="origin">${blend?`Blend · ${d.cold.map(c=>c.pct+'%').join(' / ')}`:'Smooth, low bitterness · Suave, pouco amargo'}</div>
    ${blend?`<div class="blendbar">${d.cold.map((c,i)=>`<span style="width:${c.pct}%;background:${CC[i%3]}"></span>`).join('')}</div>`:''}
    <div class="cbl">${d.cold.map((c,i)=>`<div class="cbr" style="--i:${i}">${blend?`<b style="color:${CC[i%3]}">${c.pct}%</b>`:''}<div><span>${esc(lotN(c.lot))}</span><small>${esc(c.roaster)}</small></div></div>`).join('')}</div>
   </div><div class="foot"></div>`})}
