@@ -97,7 +97,19 @@ h1 span{display:inline-block;animation:rise .9s cubic-bezier(.2,.8,.2,1) both;an
 
 </style>
 <style>
-#hd{position:absolute;top:36px;left:60px;right:60px;z-index:3;color:var(--ink)}
+#hd{position:absolute;top:36px;left:60px;right:60px;z-index:3;color:var(--ink);transition:left .9s cubic-bezier(.3,.9,.2,1)}
+#hd.cf{left:556px}#hd.cf #nav{gap:10px}#hd.cf #nav span{font-size:13px}
+.slide.cf{padding-left:556px}
+.field{position:absolute;left:0;top:0;bottom:0;width:500px;background:var(--fc);display:flex;align-items:center;justify-content:center;z-index:1}
+.field img{width:420px;height:525px;object-fit:contain;animation:bagin 1.2s .2s cubic-bezier(.2,.8,.2,1) both}
+@keyframes bagin{from{opacity:0;transform:translateY(40px) scale(.96)}}
+.cfm{display:flex;flex-direction:column;gap:14px;align-self:center;margin-top:0}
+.cfm h1{font-size:88px;margin:0}
+.cfm .notes{border:0;padding:4px 0;gap:10px}
+.cfm .note{font-size:40px;grid-template-columns:auto auto 1fr;align-items:baseline}
+.cfm .note i{align-self:center}
+.cfm .note small{grid-column:auto;font-size:17px}
+.cfm .scale{width:560px;margin-top:6px}
 #nav{position:relative;display:flex;justify-content:space-between;gap:16px;margin-top:14px}
 #nav span{flex:none;padding:10px 0 12px;font:600 14px/1 var(--sans);text-transform:uppercase;letter-spacing:.05em;opacity:.38;transition:opacity .6s,color .6s;white-space:nowrap;text-align:center}
 #nav span:first-child{text-align:left}#nav span:last-child{text-align:right}
@@ -189,6 +201,15 @@ const top=()=>'';
 function blobs(cols){return `<div class="blobs">${cols.map((c,i)=>`<i style="background:color-mix(in srgb,${c} 55%,var(--bg));width:${(38+i*9)*13.4}px;height:${(38+i*9)*13.4}px;left:${[55,8,70,30][i%4]}%;top:${[5,55,60,20][i%4]}%;--x:${[-12,10,-6,14][i%4]*13.4}px;--y:${[8,-10,12,-6][i%4]*8}px;--d:${18+i*5}s"></i>`).join('')}</div>`}
 function noteInfo(n){const k=n.toLowerCase();const e=NOTE[k]||Object.entries(NOTE).find(([x])=>k.includes(x))?.[1];return e?{c:e[0],pt:e[1],en:e[2]||n}:{c:'#bba58a',pt:'',en:n}}
 
+let BAGS={};
+const slugOf=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function fieldColor(notes){
+ let best=null,bs=-1;
+ for(const n of notes){const h=n.c.replace('#','');if(h.length!==6)continue;const r=parseInt(h.slice(0,2),16)/255,g=parseInt(h.slice(2,4),16)/255,b=parseInt(h.slice(4,6),16)/255;
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,sat=mx===mn?0:(mx-mn)/(1-Math.abs(2*l-1));
+  if(l<.2||l>.82)continue;if(sat>bs){bs=sat;best=n.c}}
+ return best||'#C9B79C';
+}
 function coffeeSlide(c,kind,label,side,extra){
  const th=THEME[side]||THEME.espresso;
  const notes=c.notes.map(noteInfo);
@@ -196,6 +217,20 @@ function coffeeSlide(c,kind,label,side,extra){
  const rx=recipe(c,kind);
  const right=notes.length?`<div><p class="notes-h">In the cup · Na chávena</p><div class="notes">${notes.map((n,i)=>`<div class="note" style="--i:${i};--c:${n.c}"><i></i>${esc(cap(n.en))}${n.pt?`<small>${esc(n.pt)}</small>`:''}</div>`).join('')}</div></div>`
   :'';
+ const bagUrl=BAGS[slugOf(c.roaster+' '+c.lot)];
+ if(bagUrl&&notes.length){
+  return {t:11000,bg:th[0],fg:th[1],field:true,blobs:[],html:`<div class="field" style="--fc:${fieldColor(notes)}"><img src="${esc(bagUrl)}" alt=""></div>
+ <div class="main cfm">
+  <div class="kind">${extra?`<span>${esc(extra)}</span>`:''}</div>
+  <p class="roaster" style="margin:0">${esc(c.roaster)}</p>
+  <h1>${letters(c.lot)}</h1>
+  ${(()=>{const o=[c.country,c.region].filter(Boolean),v=c.variety||(c.process&&cap(c.process))||'';const one=(o.join(' · ')+' · '+v).length<=48;
+   return `<div class="origin">${(one&&v?[...o,v]:o).map(esc).join('<span>·</span>')}</div>`+(!one&&v?`<div class="variety" style="margin-top:-6px"><small>Variety · Variedade</small><span>${esc(v)}</span></div>`:'')})()}
+  <div class="notes">${notes.map((n,i)=>`<div class="note" style="--i:${i};--c:${n.c}"><i></i>${esc(cap(n.en))}${n.pt?`<small>${esc(n.pt)}</small>`:''}</div>`).join('')}</div>
+  ${p?`<div class="scale"><div class="bar"><span class="dot" style="--p:${p[1]}%"></span></div><div class="ends"><span>Clean &amp; bright</span><span>Fruity &amp; funky</span></div></div>`:''}
+ </div>
+ <div class="foot">${rx.length?`<div class="recipe">${rx.map(([k,v])=>`<span>${esc(k)}<b>${esc(v)}</b></span>`).join('')}</div>`:''}</div>`};
+ }
  return {t:11000,bg:th[0],fg:th[1],blobs:notes.length?notes.map(n=>n.c):['#f3c66b','#b8742a','#fbe3a6'],html:`${top()}
  <div class="main"><div>
   <div class="kind">${extra?`<span>${esc(extra)}</span>`:''}</div>
@@ -257,7 +292,10 @@ function show(i){
  if(!slides.length)return;
  cur=(i+slides.length)%slides.length;const s=slides[cur];
  const el=document.createElement('section');el.className='slide';el.style.cssText=`--bg:${s.bg};--fg:${s.fg};--t:${s.t}ms`;
- el.innerHTML=blobs(s.blobs)+s.html+'<div class="prog"></div>';
+ if(s.field)el.classList.add('cf');
+ el.innerHTML=(s.blobs.length?blobs(s.blobs):'')+s.html+'<div class="prog"></div>';
+ document.getElementById('hd').classList.toggle('cf',!!s.field);
+ setTimeout(()=>mark(s.k||[]),950);
  box.appendChild(el);fitSlide(el);mark(s.k||[]);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));
  const old=[...box.children].slice(0,-1);old.forEach(o=>o.classList.remove('on'));setTimeout(()=>old.forEach(o=>o.remove()),1300);
  document.body.style.color=s.fg;
@@ -276,7 +314,12 @@ function apply(text,ts,src){
  return true;
 }
 try{const c=JSON.parse(localStorage.getItem(KEY)||'null');if(c&&c.text)apply(c.text,c.ts,c.src)}catch(e){}
+async function loadBags(){
+ try{const r=await fetch('/today/bags/index.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+  const changed=JSON.stringify(j)!==JSON.stringify(BAGS);BAGS=j;if(changed&&state.text)load(state.text);}catch(e){}
+}
 async function poll(){
+ await loadBags();
  try{const r=await fetch('/today/today.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
   const j=await r.json();const ts=Date.parse(j.updated)||0;
   if(j.text&&j.text!==state.text&&(state.src!=='manual'||ts>state.ts))apply(j.text,ts,'bot');
