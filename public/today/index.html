@@ -133,7 +133,7 @@ const NOTE={
  'milk chocolate':['#7a4a2e','chocolate de leite'],'chocolate':['#5a3220','chocolate'],'cherry liquor':['#8e1b33','licor de cereja'],'cherry':['#b3263c','cereja'],
  'vanilla':['#f1e2b8','baunilha'],'jasmin':['#f5efd6','jasmim','jasmine'],'jasmine':['#f5efd6','jasmim'],'albaricoque':['#f2a254','alperce','apricot'],'apricot':['#f2a254','alperce'],
  'litchi':['#f6c3c6','líchia','lychee'],'lychee':['#f6c3c6','líchia'],'caramel':['#c47f32','caramelo'],'honey':['#e3a83c','mel'],'orange':['#f08a24','laranja'],
- 'lemon':['#f3dc4c','limão'],'peach':['#f7b58c','pêssego'],'berries':['#7b2752','frutos vermelhos'],'blueberry':['#4a3a7a','mirtilo'],'nuts':['#a0784a','frutos secos'],'hazelnut':['#a0784a','avelã'],'bergamot':['#c9d36a','bergamota'],'floral':['#efe3f0','floral']};
+ 'lemon':['#f3dc4c','limão'],'peach':['#f7b58c','pêssego'],'berries':['#7b2752','frutos vermelhos'],'blueberry':['#4a3a7a','mirtilo'],'nuts':['#a0784a','frutos secos'],'hazelnut':['#a0784a','avelã'],'bergamot':['#c9d36a','bergamota'],'yellow apple':['#e6d46a','maçã amarela'],'green apple':['#b9d36a','maçã verde'],'apple':['#cfd56a','maçã'],'yellow plum':['#efc74a','ameixa amarela'],'plum':['#7a3b6b','ameixa'],'floral':['#efe3f0','floral']};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cap=s=>s.replace(/\b\w/g,c=>c.toUpperCase());
 
@@ -142,7 +142,7 @@ function parseCoffee(lines){
  const c={...splitName(lines[0]||''),country:'',region:'',variety:'',process:'',notes:[],rx:[]};
  for(const l of lines.slice(1)){
   const kv=l.match(/^(region|regi[aã]o|variety|varietal|varieties|variedade)\s*[:\-–]\s*(.+)$/i);
-  if(kv){if(/^reg/i.test(kv[1]))c.region=kv[2].trim();else c.variety=kv[2].trim();continue}
+  if(kv){if(/^reg/i.test(kv[1]))c.region=kv[2].trim();else c.variety=kv[2].split(',').map(v=>cap(v.trim().toLowerCase())).filter(Boolean).join(', ');continue}
   const lo=l.toLowerCase();
   if(COUNTRIES.some(k=>k.toLowerCase()===lo)){c.country=cap(l);continue}
   if(/\d/.test(l)){c.rx.push(l);continue}
@@ -210,6 +210,7 @@ function coffeeSlide(c,kind,label,side,extra){
 }
 function build(d){
  const DC=d.decaf?splitName(d.decaf):null;if(DC&&!DC.roaster){const R=[d.espresso,d.americano,...d.batch,...d.cold].filter(Boolean).map(c=>c.roaster).filter(Boolean);const r=R.find(r=>DC.lot.toLowerCase().startsWith(r.toLowerCase()+' '));if(r){DC.roaster=r;DC.lot=DC.lot.slice(r.length).trim()}}
+ if(DC)DC.lot=DC.lot.replace(/\s*\b(sugarcane|ethyl acetate|ea|swiss water|co2)\b.*$/i,'').trim()||DC.lot;
  const S=[];
  const rows=[];
  if(d.espresso)rows.push(['Espresso & Americano',d.espresso.lot,[d.espresso.roaster,d.espresso.country].filter(Boolean).join(' · ')]);
@@ -219,7 +220,6 @@ function build(d){
  S.push({k:['date'],t:9000,bg:THEME.over[0],fg:THEME.over[1],blobs:['#f2c27a','#e9b7b0','#cfe0d8'],html:`${top()}<div class="ov"><h2 style="margin:0">${letters('Today at the bar')}</h2><p style="margin:0 0 8px;opacity:.7;font-size:20px">Hoje no bar – grãos e receitas do dia</p>${rows.map((r,i)=>`<div class="row" style="--i:${i}"><small>${esc(r[0])}</small><span class="serif">${esc(r[1])}</span><small>${esc(r[2])}</small></div>`).join('')}</div><div class="foot"></div>`});
  const am=d.americano&&d.espresso&&d.americano.lot.toLowerCase()===d.espresso.lot.toLowerCase();
  if(d.espresso){S.push(coffeeSlide(d.espresso,'espresso','','espresso',''));S.at(-1).k=['esp']}
- if(d.americano&&!am){S.push(coffeeSlide(d.americano,'espresso','Americano','espresso',''));S.at(-1).k=['esp']}
  d.batch.forEach((b,bi)=>{const acid=/acid|bright/.test(b.side);S.push(coffeeSlide(b,'batch','Batch brew','',acid?'Bright side · lado vivo':'Sweet side · lado doce'));S.at(-1).bg=THEME[acid?'acidic':'sweet'][0];S.at(-1).fg=THEME[acid?'acidic':'sweet'][1];S.at(-1).k=['b'+bi]});
  if(d.cold.length){S.push({k:['cold'],t:9000,bg:THEME.cold[0],fg:THEME.cold[1],blobs:['#a9cfd8','#f2f7f8','#7fa9b6'],html:`<div class="ov"><div class="kind"><span>Steeped cold for hours – smooth, low bitterness · Extração a frio, suave</span></div><h2>${letters('Slow & cold')}</h2>${d.cold.map((c,i)=>`<div class="row" style="--i:${i}"><small>${esc(c.roaster)}</small><span class="serif">${esc(lotN(c.lot))}</span><small></small></div>`).join('')}</div><div class="foot"></div>`})}
  if(d.decaf){const dc=DC,lo=d.decaf.toLowerCase();
@@ -244,12 +244,21 @@ const fit=()=>stage.style.setProperty('--k',Math.min(innerWidth/1340,innerHeight
 let slides=[],cur=-1,timer,NAV=[];document.getElementById('dt').textContent=dateStr;
 const box=document.getElementById('slides');
 function mark(k){document.getElementById('dt').classList.toggle('on',k.includes('date'));const it=[...document.querySelectorAll('#nav span')];let a=null,b=null;it.forEach(e=>{const on=k.includes(e.dataset.k);e.classList.toggle('on',on);if(on){a=a||e;b=e}});const u=document.getElementById('ul');if(!a){u.style.opacity=0;return}u.style.opacity=1;const ea=a.firstChild,eb=b.firstChild,l=ea.offsetLeft,r=eb.offsetLeft+eb.offsetWidth;u.style.left=l+'px';u.style.width=(r-l)+'px'}
+function fitSlide(el){
+ const m=el.querySelector('.main');if(!m)return;
+ const h=m.querySelector('h1'),f=el.querySelector('.foot');
+ const lim=()=>(f&&f.offsetHeight?f.offsetTop:el.clientHeight-36)-m.offsetTop-16;
+ const over=()=>[...m.children].some(c=>c.offsetHeight>lim());
+ let sz=h?parseFloat(getComputedStyle(h).fontSize):0,n=0;
+ while(h&&sz>56&&n++<30&&(over()||h.offsetHeight>sz*1.25)){sz-=6;h.style.fontSize=sz+'px'}
+ for(const q of ['.explain em','.explain','.scale']){if(!over())break;m.querySelectorAll(q).forEach(e=>e.style.display='none')}
+}
 function show(i){
  if(!slides.length)return;
  cur=(i+slides.length)%slides.length;const s=slides[cur];
  const el=document.createElement('section');el.className='slide';el.style.cssText=`--bg:${s.bg};--fg:${s.fg};--t:${s.t}ms`;
  el.innerHTML=blobs(s.blobs)+s.html+'<div class="prog"></div>';
- box.appendChild(el);mark(s.k||[]);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));
+ box.appendChild(el);fitSlide(el);mark(s.k||[]);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));
  const old=[...box.children].slice(0,-1);old.forEach(o=>o.classList.remove('on'));setTimeout(()=>old.forEach(o=>o.remove()),1300);
  document.body.style.color=s.fg;
  clearTimeout(timer);timer=setTimeout(()=>show(cur+1),s.t);
