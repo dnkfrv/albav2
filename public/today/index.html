@@ -134,6 +134,18 @@ h1 span{display:inline-block;animation:rise .9s cubic-bezier(.2,.8,.2,1) both;an
 .pouch .pl em{font:300 17px var(--serif);font-style:normal;opacity:.7}
 .pouch img{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);height:15px;opacity:.6}
 .pouch.big img{height:22px}
+.field.photo{overflow:hidden}
+.field.photo img{width:100%;height:100%;object-fit:cover;animation:photoin 1.6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes photoin{from{opacity:0;transform:scale(1.08)}}
+.cbm h1{font-size:96px}
+.blendbar{display:flex;height:14px;border-radius:9px;overflow:hidden;width:560px;margin-top:10px;animation:fade 1s .9s both}
+.blendbar span{display:block;height:100%}
+.cbl{display:flex;flex-direction:column;gap:14px;margin-top:8px}
+.cbr{display:flex;align-items:baseline;gap:20px;animation:pop .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(1.1s + var(--i)*350ms)}
+.cbr b{font:600 44px/1 var(--sans);min-width:120px}
+.cbr div{display:flex;flex-direction:column;gap:2px}
+.cbr span{font:300 38px/1.05 var(--serif)}
+.cbr small{font:600 13px var(--sans);text-transform:uppercase;letter-spacing:.05em;opacity:.75}
 .cfm{display:flex;flex-direction:column;gap:14px;align-self:center;margin-top:0}
 .cfm h1{font-size:88px;margin:0}
 .cfm .notes{border:0;padding:4px 0;gap:10px}
@@ -209,6 +221,21 @@ function recipe(c,kind){
  if(grind)out.push(['Grind',parseFloat(grind)]);
  return out;
 }
+function parseCold(lines){
+ const out=[];let pend='';
+ for(const raw of lines){
+  let l=raw.trim();let g=null;
+  const m=l.match(/\s*[-–—]?\s*(\d+(?:[.,]\d+)?)\s*g\s*$/i);
+  if(m&&m.index>0){g=parseFloat(m[1].replace(',','.'));l=l.slice(0,m.index).trim()}
+  if(/\s[-–—]\s/.test(l)){const c=splitName(l);c.g=g;out.push(c);pend='';}
+  else if(g===null&&!pend){pend=l;}
+  else{out.push({roaster:pend,lot:l,g});pend='';}
+ }
+ const tot=out.reduce((a,c)=>a+(c.g||0),0);
+ if(tot>0&&out.every(c=>c.g))out.forEach(c=>c.pct=Math.round(c.g/tot*100));
+ if(out.every(c=>c.pct))out.sort((a,b)=>b.pct-a.pct);
+ return out;
+}
 function parse(text){
  const d={espresso:null,batch:[],americano:null,decaf:'',cold:[]};
  for(const b of text.split(/\n\s*\n/)){
@@ -218,7 +245,7 @@ function parse(text){
   else if(h.startsWith('batch')){const c=parseCoffee(L.slice(1));c.side=h.replace(/batch\s*brew/,'').trim()||'batch';d.batch.push(c)}
   else if(h.startsWith('americano'))d.americano=parseCoffee(L.slice(1));
   else if(h.startsWith('decaf'))d.decaf=L[0].replace(/^decaf\s*[-–:]?\s*/i,'')||L[1]||'';
-  else if(h.startsWith('cold'))d.cold=L.slice(1).map(l=>splitName(l));
+  else if(h.startsWith('cold'))d.cold=parseCold(L.slice(1));
  }
  return d;
 }
@@ -293,13 +320,21 @@ function build(d){
  if(DC)ocAdd({lot:DC.lot,roaster:DC.roaster,country:''},'Decaf','#6F8FA6');
  if(OC.length){
   S.push({k:['date'],t:10000,bg:C[0],fg:C[1],blobs:[],html:`<div class="ocg" style="grid-template-columns:repeat(${OC.length},minmax(0,1fr))">${OC.map((o,i)=>`<div class="oc" style="--i:${i}"><div class="ocf" style="background:${o.col}">${o.bag?`<img src="${esc(o.bag)}" alt="">`:pouch(o.rc.split(' · ')[0],o.lot,'',false)}</div><div class="ocx"><small>${esc(o.cat)}</small><span>${esc(o.lot)}</span><em>${esc(o.rc)}</em></div></div>`).join('')}</div>
-  <div class="foot">${d.cold.length?`<div class="occ"><small>Cold brew</small>${d.cold.map(c=>`<span>${esc(lotN(c.lot))} · ${esc(c.roaster)}</span>`).join('<i>&amp;</i>')}</div>`:''}</div>`});
+  <div class="foot">${d.cold.length?`<div class="occ"><small>Cold brew</small>${d.cold.map(c=>`<span>${c.pct?c.pct+'% ':''}${esc(lotN(c.lot))} · ${esc(c.roaster)}</span>`).join('<i>&amp;</i>')}</div>`:''}</div>`});
  } else
  S.push({k:['date'],t:9000,bg:THEME.over[0],fg:THEME.over[1],blobs:['#f2c27a','#e9b7b0','#cfe0d8'],html:`${top()}<div class="ov"><h2 style="margin:0">${letters('Today at the bar')}</h2><p style="margin:0 0 8px;opacity:.7;font-size:20px">Hoje no bar – grãos e receitas do dia</p>${rows.map((r,i)=>`<div class="row" style="--i:${i}"><small>${esc(r[0])}</small><span class="serif">${esc(r[1])}</span><small>${esc(r[2])}</small></div>`).join('')}</div><div class="foot"></div>`});
  const am=d.americano&&d.espresso&&d.americano.lot.toLowerCase()===d.espresso.lot.toLowerCase();
  if(d.espresso){S.push(coffeeSlide(d.espresso,'espresso','','espresso',''));S.at(-1).k=['esp']}
  d.batch.forEach((b,bi)=>{const acid=/acid|bright/.test(b.side);S.push(coffeeSlide(b,'batch','Batch brew','',acid?'Bright side · lado vivo':'Sweet side · lado doce'));S.at(-1).bg=THEME[acid?'acidic':'sweet'][0];S.at(-1).fg=THEME[acid?'acidic':'sweet'][1];S.at(-1).k=['b'+bi]});
- if(d.cold.length){S.push({k:['cold'],t:9000,bg:THEME.cold[0],fg:THEME.cold[1],blobs:['#a9cfd8','#f2f7f8','#7fa9b6'],html:`<div class="ov"><div class="kind"><span>Steeped cold for hours – smooth, low bitterness · Extração a frio, suave</span></div><h2>${letters('Slow & cold')}</h2>${d.cold.map((c,i)=>`<div class="row" style="--i:${i}"><small>${esc(c.roaster)}</small><span class="serif">${esc(lotN(c.lot))}</span><small></small></div>`).join('')}</div><div class="foot"></div>`})}
+ if(d.cold.length){const CC=['#5b3a29','#c58b4e','#8a6a52'];const blend=d.cold.every(c=>c.pct);
+  S.push({k:['cold'],t:10000,bg:C[0],fg:C[1],field:true,blobs:[],html:`<div class="field photo" style="--fc:#3a2a20"><img src="/today/photos/cold-brew.jpg" alt=""></div>
+  <div class="main cfm cbm">
+   <div class="kind"><span>Steeped cold for hours · Extração a frio</span></div>
+   <h1>${letters('Cold brew')}</h1>
+   <div class="origin">${blend?'House blend · Blend da casa':'Smooth, low bitterness · Suave, pouco amargo'}</div>
+   ${blend?`<div class="blendbar">${d.cold.map((c,i)=>`<span style="width:${c.pct}%;background:${CC[i%3]}"></span>`).join('')}</div>`:''}
+   <div class="cbl">${d.cold.map((c,i)=>`<div class="cbr" style="--i:${i}">${blend?`<b style="color:${CC[i%3]}">${c.pct}%</b>`:''}<div><span>${esc(lotN(c.lot))}</span><small>${esc(c.roaster)}</small></div></div>`).join('')}</div>
+  </div><div class="foot"></div>`})}
  if(d.decaf){const dc=DC,lo=d.decaf.toLowerCase();
   if(0){const R=[d.espresso,d.americano,...d.batch,...d.cold].filter(Boolean).map(c=>c.roaster).filter(Boolean);const r=R.find(r=>dc.lot.toLowerCase().startsWith(r.toLowerCase()+' '));if(r){dc.roaster=r;dc.lot=dc.lot.slice(r.length).trim()}}
   const M=[['sugarcane|ethyl|\\bea\\b','Sugarcane (ethyl acetate)'],['swiss','Swiss Water'],['co2|carbon','CO2']].find(([r])=>new RegExp(r).test(lo));
