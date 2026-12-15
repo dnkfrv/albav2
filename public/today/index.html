@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/today/manifest.webmanifest">
+<meta name="theme-color" content="#F4F0E9">
+<link rel="apple-touch-icon" href="/today/icon-192.png">
 <title>Alba – today at the bar</title>
 <meta name="robots" content="noindex,nofollow">
 <style>
@@ -276,7 +279,8 @@ setInterval(()=>{if(new Date().getHours()===4&&Date.now()-started>3600000)locati
 let lock=null;async function wake(){try{lock=await navigator.wakeLock.request('screen')}catch(e){}}
 wake();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
 
-addEventListener('click',e=>{if(e.target.closest('#panel,#gear'))return;show(cur+(e.clientX<innerWidth/3?-1:1))});
+const goFull=()=>{try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}};
+addEventListener('click',e=>{if(e.target.closest('#panel,#gear'))return;if(!document.fullscreenElement){goFull();return}show(cur+(e.clientX<innerWidth/3?-1:1))});
 addEventListener('keydown',e=>{if(document.getElementById('panel').classList.contains('open'))return;if(e.key==='ArrowRight')show(cur+1);if(e.key==='ArrowLeft')show(cur-1)});
 const panel=document.getElementById('panel');
 document.getElementById('gear').onclick=()=>{panel.classList.add('open');raw.focus()};
