@@ -276,7 +276,7 @@ function coffeeSlide(c,kind,label,side,extra){
  const th=THEME[side]||THEME.espresso;
  const notes=c.notes.map(noteInfo);
  const p=PROC.find(p=>c.process.toLowerCase().includes(p[0]));
- const rx=recipe(c,kind);
+ const rx=[]; // рецептура на экране выключена (16.12.2026); recipe(c,kind) оставлен на будущее
  const right=notes.length?`<div><p class="notes-h">In the cup · Na chávena</p><div class="notes">${notes.map((n,i)=>`<div class="note" style="--i:${i};--c:${n.c}"><i></i>${esc(cap(n.en))}${n.pt?`<small>${esc(n.pt)}</small>`:''}</div>`).join('')}</div></div>`
   :'';
  const bagUrl=BAGS[slugOf(c.roaster+' '+c.lot)];
