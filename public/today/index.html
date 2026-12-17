@@ -189,7 +189,7 @@ const NOTE={
  'milk chocolate':['#7a4a2e','chocolate de leite'],'chocolate':['#5a3220','chocolate'],'cherry liquor':['#8e1b33','licor de cereja'],'cherry':['#b3263c','cereja'],
  'vanilla':['#f1e2b8','baunilha'],'jasmin':['#f5efd6','jasmim','jasmine'],'jasmine':['#f5efd6','jasmim'],'albaricoque':['#f2a254','alperce','apricot'],'apricot':['#f2a254','alperce'],
  'litchi':['#f6c3c6','líchia','lychee'],'lychee':['#f6c3c6','líchia'],'caramel':['#c47f32','caramelo'],'honey':['#e3a83c','mel'],'orange':['#f08a24','laranja'],
- 'lemon':['#f3dc4c','limão'],'peach':['#f7b58c','pêssego'],'berries':['#7b2752','frutos vermelhos'],'blueberry':['#4a3a7a','mirtilo'],'nuts':['#a0784a','frutos secos'],'hazelnut':['#a0784a','avelã'],'bergamot':['#c9d36a','bergamota'],'yellow apple':['#e6d46a','maçã amarela'],'green apple':['#b9d36a','maçã verde'],'apple':['#cfd56a','maçã'],'yellow plum':['#efc74a','ameixa amarela'],'plum':['#7a3b6b','ameixa'],'floral':['#efe3f0','floral']};
+ 'lemon':['#f3dc4c','limão'],'peach':['#f7b58c','pêssego'],'berries':['#7b2752','frutos vermelhos'],'blueberry':['#4a3a7a','mirtilo'],'nuts':['#a0784a','frutos secos'],'hazelnut':['#a0784a','avelã'],'bergamot':['#c9d36a','bergamota'],'candy apple':['#c8323c','maçã do amor'],'hibiscus':['#a3204a','hibisco'],'rhubarb soda':['#d0506a','soda de ruibarbo'],'rhubarb':['#d0506a','ruibarbo'],'blackcurrant':['#4b1f45','cassis'],'yellow apple':['#e6d46a','maçã amarela'],'green apple':['#b9d36a','maçã verde'],'apple':['#cfd56a','maçã'],'yellow plum':['#efc74a','ameixa amarela'],'plum':['#7a3b6b','ameixa'],'floral':['#efe3f0','floral']};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cap=s=>s.replace(/\b\w/g,c=>c.toUpperCase());
 
@@ -286,7 +286,7 @@ function coffeeSlide(c,kind,label,side,extra){
   <div class="kind">${extra?`<span>${esc(extra)}</span>`:''}</div>
   <p class="roaster" style="margin:0">${esc(c.roaster)}</p>
   <h1>${letters(c.lot)}</h1>
-  ${(()=>{const o=[c.country,c.region].filter(Boolean),v=c.variety||(c.process&&cap(c.process))||'';const one=(o.join(' · ')+' · '+v).length<=48;
+  ${(()=>{const o=[c.country,c.region].filter(Boolean),v=c.variety||(c.process&&cap(c.process))||'';const one=(o.join(' · ')+' · '+v).length<=48&&v.toLowerCase()!==String(c.country).toLowerCase();
    return `<div class="origin">${(one&&v?[...o,v]:o).map(esc).join('<span>·</span>')}</div>`+(!one&&v?`<div class="variety" style="margin-top:-6px"><small>Variety · Variedade</small><span>${esc(v)}</span></div>`:'')})()}
   <div class="notes">${notes.map((n,i)=>`<div class="note" style="--i:${i};--c:${n.c}"><i></i>${esc(cap(n.en))}${n.pt?`<small>${esc(n.pt)}</small>`:''}</div>`).join('')}</div>
   ${p?`<div class="scale"><div class="bar"><span class="dot" style="--p:${p[1]}%"></span></div><div class="ends"><span>Clean &amp; bright</span><span>Fruity &amp; funky</span></div></div>`:''}
