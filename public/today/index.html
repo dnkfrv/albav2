@@ -400,8 +400,8 @@ function load(text){slides=build(parse(text));if(!slides.length)return false;sho
 const raw=document.getElementById('raw');
 const KEY='alba-today-v2';let state={text:'',ts:0,src:''};
 function apply(text,ts,src){
- if(!text||(text===state.text&&src===state.src))return true;
- if(!load(text))return false;
+ if(!text)return true;
+ if(!(text===state.text&&src===state.src)&&!load(text))return false;
  state={text,ts,src};raw.value=text;
  document.getElementById('dt').textContent=fmtDate(new Date(ts||Date.now()));
  try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
@@ -416,7 +416,7 @@ async function poll(){
  await loadBags();
  try{const r=await fetch('/today/today.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
   const j=await r.json();const ts=Date.parse(j.updated)||0;
-  if(j.text&&j.text!==state.text&&(state.src!=='manual'||ts>state.ts))apply(j.text,ts,'bot');
+  if(j.text&&(j.text!==state.text||ts>state.ts)&&(state.src!=='manual'||ts>state.ts))apply(j.text,ts,'bot');
  }catch(e){}
 }
 poll();setInterval(poll,120000);
